@@ -27,8 +27,11 @@ export default function Block({
 }: BlockProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [isComposing, setIsComposing] = useState(false);
+  const [isSelected, setIsSelected] = useState(false);
+  const [showBlockMenu, setShowBlockMenu] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const blockIdRef = useRef(block.id);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   // Track if this is a new block (different ID)
   useEffect(() => {
@@ -79,8 +82,15 @@ export default function Block({
       return;
     }
 
+    // Delete selected block with Delete or Backspace
+    if ((e.key === "Delete" || (e.key === "Backspace" && text === "")) && isSelected) {
+      e.preventDefault();
+      onDelete();
+      return;
+    }
+
     // Backspace on empty block - merge with previous
-    if (e.key === "Backspace" && text === "" && index > 0) {
+    if (e.key === "Backspace" && text === "" && index > 0 && !isSelected) {
       e.preventDefault();
       onDelete();
       return;
@@ -286,31 +296,120 @@ export default function Block({
     }
   };
 
+  const handleDragHandleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsSelected(!isSelected);
+    setShowBlockMenu(!showBlockMenu);
+  };
+
   return (
-    <div className="group relative flex items-start gap-2 py-1">
-      {/* Drag handle */}
+    <div className={`group relative flex items-start gap-2 py-1 rounded px-2 transition-colors ${
+      isSelected ? 'bg-accent/10 border border-accent/30' : ''
+    }`}>
+      {/* Drag handle with context menu trigger */}
       <div 
         ref={dragHandleRef}
         {...dragListeners}
-        className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-1"
+        onClick={handleDragHandleClick}
+        className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-1 block-drag-handle block-menu-trigger relative"
       >
-        <GripVertical className="w-4 h-4 text-muted-foreground cursor-grab active:cursor-grabbing" />
+        <GripVertical className="w-4 h-4 text-muted-foreground" />
+        
+        {/* Context menu */}
+        {showBlockMenu && (
+          <div 
+            ref={menuRef}
+            className="absolute left-0 top-full mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 min-w-max"
+          >
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'heading1' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground rounded-t-lg"
+            >
+              Heading 1
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'heading2' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              Heading 2
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'paragraph' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              Paragraph
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'bulletList' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              Bullet List
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'todo' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              To-do
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'quote' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              Quote
+            </button>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange({ type: 'code' });
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
+            >
+              Code
+            </button>
+            <hr className="my-1 border-border" />
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+                setShowBlockMenu(false);
+              }}
+              className="block w-full text-left px-3 py-2 text-sm hover:bg-destructive hover:text-destructive-foreground rounded-b-lg text-destructive"
+            >
+              Delete
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Block content */}
       <div className="flex-1 min-w-0">
         {renderBlockContent()}
       </div>
-
-      {/* Delete button */}
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={onDelete}
-        className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0"
-      >
-        <Trash2 className="w-4 h-4" />
-      </Button>
     </div>
   );
 }

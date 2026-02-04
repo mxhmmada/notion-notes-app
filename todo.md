@@ -94,3 +94,13 @@
 - [x] Lock emoji picker dimensions - prevent layout glitching
 - [x] Fix BlockEditor initialization - prevent re-mounting on prop changes
 - [x] Verify editor stability and typing consistency
+
+
+## UI/UX REFINEMENTS (PRIORITY)
+- [x] Fix sidebar collapse width - maintain minimum for icons/emojis
+- [x] Fix text cursor - I-beam for text, pointer for controls only
+- [x] Fix Enter key - caret placement in new block
+- [x] Implement block selection on 6-dot handle click
+- [x] Add contextual menu for block actions
+- [x] Implement Delete/Backspace for selected blocks
+- [x] Remove always-visible delete button from blocks

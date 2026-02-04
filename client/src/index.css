@@ -181,7 +181,18 @@
   }
 
   .block-content {
-    @apply py-1 px-0 outline-none;
+    @apply py-1 px-0 outline-none cursor-text;
+  }
+
+  /* Text areas should have text cursor */
+  [contenteditable="true"] {
+    @apply cursor-text;
+  }
+
+  input[type="text"],
+  input[type="search"],
+  textarea {
+    @apply cursor-text;
   }
 
 
@@ -194,6 +205,16 @@
   /* Sidebar item hover */
   .sidebar-item {
     @apply px-3 py-2 rounded-lg transition-all duration-150 hover:bg-muted cursor-pointer;
+  }
+
+  /* Block drag handle should use grab cursor */
+  .block-drag-handle {
+    @apply cursor-grab active:cursor-grabbing;
+  }
+
+  /* Block context menu trigger */
+  .block-menu-trigger {
+    @apply cursor-pointer;
   }
 
   .sidebar-item.active {
