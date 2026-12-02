@@ -104,3 +104,11 @@
 - [x] Add contextual menu for block actions
 - [x] Implement Delete/Backspace for selected blocks
 - [x] Remove always-visible delete button from blocks
+
+
+## Post-Merge Verification — 2026-12-02
+- [x] Run TypeScript/build checks against the restored GitHub merge
+- [x] Fix DashboardLayout and related compiler errors without overwriting remote UI changes
+- [x] Verify collapsed sidebar width keeps icons and page emojis visible
+- [x] Verify six-dot handle menu, block selection, keyboard deletion, cursor styles, and Enter caret behavior
+- [x] Run the full test suite and save a clean checkpoint
