@@ -178,6 +178,17 @@ describe("Blocks Operations", () => {
       const block = await db.getBlockById(blockId);
       expect(block?.isCompleted).toBe(true);
     });
+
+    it("should update and clear a block parent relationship", async () => {
+      const parentId = await db.createBlock(pageId, "bulletList", "Parent", 0);
+      const childId = await db.createBlock(pageId, "paragraph", "Child", 1);
+
+      await db.updateBlock(childId, { parentBlockId: parentId });
+      expect((await db.getBlockById(childId))?.parentBlockId).toBe(parentId);
+
+      await db.updateBlock(childId, { parentBlockId: null });
+      expect((await db.getBlockById(childId))?.parentBlockId).toBeNull();
+    });
   });
 
   describe("reorderBlocks", () => {

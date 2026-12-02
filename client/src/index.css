@@ -217,6 +217,10 @@
     @apply cursor-pointer;
   }
 
+  .search-focus-ring {
+    @apply rounded-md bg-accent/20 ring-2 ring-primary/40 transition-all duration-300;
+  }
+
   .sidebar-item.active {
     @apply bg-accent text-accent-foreground;
   }

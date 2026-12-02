@@ -22,12 +22,15 @@ import {
 interface BlockEditorProps {
   pageId: string;
   initialBlocks: any[];
+  focusBlockId?: string | null;
 }
 
-export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps) {
+export default function BlockEditor({ pageId, initialBlocks, focusBlockId }: BlockEditorProps) {
   // Initialize blocks once, never resync on prop changes
   const [blocks, setBlocks] = useState(() => initialBlocks);
   const blockRefsMap = useRef<Map<string, HTMLDivElement>>(new Map());
+  const saveTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const pendingUpdatesRef = useRef<Map<string, Record<string, unknown>>>(new Map());
   const createBlockMutation = trpc.blocks.create.useMutation();
   const updateBlockMutation = trpc.blocks.update.useMutation();
   const deleteBlockMutation = trpc.blocks.delete.useMutation();
@@ -40,6 +43,26 @@ export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps)
     blockRefsMap.current.clear();
   }, [pageId, initialBlocks]);
 
+  useEffect(() => {
+    return () => {
+      saveTimersRef.current.forEach((timer) => clearTimeout(timer));
+      saveTimersRef.current.clear();
+      pendingUpdatesRef.current.clear();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!focusBlockId) return;
+
+    requestAnimationFrame(() => {
+      const target = blockRefsMap.current.get(focusBlockId);
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("search-focus-ring");
+      window.setTimeout(() => target.classList.remove("search-focus-ring"), 1200);
+    });
+  }, [focusBlockId, blocks]);
+
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
@@ -49,6 +72,7 @@ export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps)
 
   const handleAddBlock = useCallback(async (index?: number) => {
     const insertIndex = typeof index === 'number' ? index + 1 : blocks.length;
+    const parentBlockId = typeof index === "number" ? blocks[index]?.parentBlockId ?? null : null;
     
     // Create block optimistically
     const newBlockId = `temp-${Date.now()}`;
@@ -58,6 +82,7 @@ export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps)
       content: "",
       orderIndex: insertIndex,
       pageId,
+      parentBlockId,
     };
 
     const newBlocks = [...blocks];
@@ -71,6 +96,7 @@ export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps)
         type: "paragraph",
         content: "",
         orderIndex: insertIndex,
+        parentBlockId: parentBlockId || undefined,
       });
 
       // Replace temp ID with real ID
@@ -108,11 +134,62 @@ export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps)
         prevBlocks.map((b) => (b.id === blockId ? { ...b, ...updates } : b))
       );
 
-      // Persist to server (debounced in real app)
-      updateBlockMutation.mutate({ id: blockId, pageId, ...updates });
+      // Persist to server after the user pauses, while keeping the editor optimistic.
+      const pendingUpdates = {
+        ...(pendingUpdatesRef.current.get(blockId) ?? {}),
+        ...updates,
+      };
+      pendingUpdatesRef.current.set(blockId, pendingUpdates);
+
+      const existingTimer = saveTimersRef.current.get(blockId);
+      if (existingTimer) clearTimeout(existingTimer);
+
+      const timer = setTimeout(() => {
+        const queuedUpdates = pendingUpdatesRef.current.get(blockId);
+        if (!queuedUpdates) return;
+        updateBlockMutation.mutate({ id: blockId, pageId, ...queuedUpdates });
+        pendingUpdatesRef.current.delete(blockId);
+        saveTimersRef.current.delete(blockId);
+      }, 500);
+      saveTimersRef.current.set(blockId, timer);
     },
     [pageId, updateBlockMutation]
   );
+
+  const handleBlockIndent = useCallback(
+    (blockId: string, direction: "in" | "out") => {
+      const index = blocks.findIndex((block) => block.id === blockId);
+      if (index === -1) return;
+
+      const block = blocks[index];
+      if (direction === "in") {
+        const previousBlock = blocks[index - 1];
+        if (!previousBlock || previousBlock.id === block.parentBlockId) return;
+        handleBlockChange(blockId, { parentBlockId: previousBlock.id });
+        return;
+      }
+
+      const parentBlock = blocks.find((candidate) => candidate.id === block.parentBlockId);
+      handleBlockChange(blockId, { parentBlockId: parentBlock?.parentBlockId ?? null });
+    },
+    [blocks, handleBlockChange]
+  );
+
+  const getBlockDepth = useCallback((block: any) => {
+    let depth = 0;
+    let parentId = block.parentBlockId;
+    const visited = new Set<string>();
+
+    while (parentId && !visited.has(parentId) && depth < 6) {
+      visited.add(parentId);
+      const parent = blocks.find((candidate) => candidate.id === parentId);
+      if (!parent) break;
+      depth += 1;
+      parentId = parent.parentBlockId;
+    }
+
+    return depth;
+  }, [blocks]);
 
   const handleBlockDelete = useCallback(
     (blockId: string) => {
@@ -188,10 +265,12 @@ export default function BlockEditor({ pageId, initialBlocks }: BlockEditorProps)
               block={block}
               index={index}
               totalBlocks={blocks.length}
+              depth={getBlockDepth(block)}
               onChange={(updates) => handleBlockChange(block.id, updates)}
               onDelete={() => handleBlockDelete(block.id)}
               onReorder={(toIndex) => handleBlockReorder(index, toIndex)}
               onAddBlockAfter={() => handleAddBlock(index)}
+              onIndent={(direction) => handleBlockIndent(block.id, direction)}
               blockRef={(el) => {
                 if (el) blockRefsMap.current.set(block.id, el);
                 else blockRefsMap.current.delete(block.id);

@@ -1,22 +1,25 @@
-import { useParams } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Copy } from "lucide-react";
-import { useState, useEffect, useRef, useCallback } from "react";
-import EmojiPicker from "@emoji-mart/react";
-import data from "@emoji-mart/data";
+import { lazy, Suspense, useState, useEffect, useRef, useCallback } from "react";
 import BlockEditor from "@/components/BlockEditor";
 import PageBanner from "@/components/PageBanner";
 
+const EmojiPicker = lazy(() => import("@emoji-mart/react"));
+
 export default function Editor() {
   const { pageId } = useParams();
+  const [location] = useLocation();
   const { user } = useAuth();
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [emojiData, setEmojiData] = useState<any>(null);
   const [localTitle, setLocalTitle] = useState("");
   const [localIcon, setLocalIcon] = useState<string | null>(null);
   const titleSaveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const focusBlockId = new URLSearchParams(location.split("?")[1] ?? "").get("focusBlock");
 
   // Get current page
   const { data: page, isLoading: pageLoading } = trpc.pages.get.useQuery(
@@ -41,6 +44,14 @@ export default function Editor() {
   const updatePageMutation = trpc.pages.update.useMutation();
   const deletePageMutation = trpc.pages.delete.useMutation();
   const createPageMutation = trpc.pages.create.useMutation();
+
+  useEffect(() => {
+    if (!showEmojiPicker || emojiData) return;
+
+    import("@emoji-mart/data").then((module) => {
+      setEmojiData(module.default);
+    });
+  }, [showEmojiPicker, emojiData]);
 
   const handleTitleChange = useCallback((newTitle: string) => {
     setLocalTitle(newTitle);
@@ -125,12 +136,18 @@ export default function Editor() {
               </button>
               {showEmojiPicker && (
                 <div className="absolute top-full left-0 z-50 mt-2 bg-background border border-border rounded-lg shadow-lg" style={{ width: 360, height: 400, overflow: "hidden" }}>
-                  <EmojiPicker
-                    data={data}
-                    onEmojiSelect={(emoji: any) => handleIconChange(emoji.native)}
-                    set="native"
-                    theme="auto"
-                  />
+                  {emojiData ? (
+                    <Suspense fallback={<div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading emoji picker…</div>}>
+                      <EmojiPicker
+                        data={emojiData}
+                        onEmojiSelect={(emoji: any) => handleIconChange(emoji.native)}
+                        set="native"
+                        theme="auto"
+                      />
+                    </Suspense>
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Loading emoji picker…</div>
+                  )}
                 </div>
               )}
             </div>
@@ -168,7 +185,7 @@ export default function Editor() {
 
           {/* Block Editor */}
           {pageId && (
-            <BlockEditor pageId={pageId} initialBlocks={blocks} />
+            <BlockEditor pageId={pageId} initialBlocks={blocks} focusBlockId={focusBlockId} />
           )}
         </div>
       </div>

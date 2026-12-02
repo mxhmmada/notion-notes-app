@@ -51,8 +51,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
     if (result.type === "page") {
       setLocation(`/page/${result.id}`);
     } else if (result.type === "block") {
-      setLocation(`/page/${result.pageId}`);
-      // TODO: Scroll to block
+      setLocation(`/page/${result.pageId}?focusBlock=${result.id}`);
     }
     onClose();
   };

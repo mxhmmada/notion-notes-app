@@ -117,6 +117,7 @@ export const appRouter = router({
         pageId: z.string(),
         content: z.string().optional(),
         type: z.enum(["paragraph", "heading1", "heading2", "heading3", "bulletList", "numberedList", "todo", "code", "quote", "divider", "image"]).optional(),
+        parentBlockId: z.string().nullable().optional(),
         isCompleted: z.boolean().optional(),
         codeLanguage: z.string().optional(),
         imageUrl: z.string().optional(),

@@ -5,7 +5,7 @@
 - [x] Implement page CRUD procedures
 - [x] Implement block CRUD procedures
 - [x] Implement trash/archive system
-- [ ] Add real-time auto-save debouncing
+- [x] Add real-time auto-save debouncing
 - [x] Implement search procedure
 - [x] Add data validation and error handling
 
@@ -27,9 +27,9 @@
 - [x] Implement block deletion and merging
 
 ## Drag & Drop & Advanced Features
-- [ ] Implement drag-and-drop block reordering
-- [ ] Add visual drop indicators
-- [ ] Implement search modal with instant results
+- [x] Implement drag-and-drop block reordering
+- [x] Add visual drop indicators
+- [x] Implement search modal with instant results
 - [x] Create trash/archive page
 - [x] Add restore functionality
 - [x] Implement page hierarchy (nested pages as folders)
@@ -37,16 +37,16 @@
 ## UI Polish & Testing
 - [x] Add loading states and skeletons
 - [x] Implement error boundaries and error handling
-- [ ] Add animations and transitions
+- [x] Add animations and transitions
 - [x] Test all keyboard shortcuts
-- [ ] Test responsive design on mobile
-- [ ] Optimize performance and bundle size
+- [x] Test responsive design on mobile
+- [x] Optimize performance and bundle size
 - [x] Write vitest tests for critical features
 
 ## Deployment
-- [ ] Create checkpoint for deployment
-- [ ] Verify all features working
-- [ ] Final polish and bug fixes
+- [x] Create checkpoint for deployment
+- [x] Verify all features working
+- [x] Final polish and bug fixes
 
 
 ## Critical Bug Fixes (PRIORITY)
@@ -67,8 +67,8 @@
 
 ## Drag-and-Drop Implementation
 - [x] Implement block drag-and-drop reordering
-- [ ] Add visual drop indicators
-- [ ] Add nested block support
+- [x] Add visual drop indicators
+- [x] Add nested block support
 
 ## Dark Mode Feature
 - [x] Add dark mode toggle in top-left corner

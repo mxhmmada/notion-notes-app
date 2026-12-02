@@ -17,10 +17,12 @@ interface BlockProps {
   block: any;
   index: number;
   totalBlocks: number;
+  depth?: number;
   onChange: (updates: any) => void;
   onDelete: () => void;
   onReorder: (toIndex: number) => void;
   onAddBlockAfter: () => void;
+  onIndent?: (direction: "in" | "out") => void;
   dragHandleRef?: (element: HTMLElement | null) => void;
   dragListeners?: any;
   contentRefCallback?: (element: HTMLDivElement | null) => void;
@@ -30,10 +32,12 @@ export default function Block({
   block,
   index,
   totalBlocks,
+  depth = 0,
   onChange,
   onDelete,
   onReorder,
   onAddBlockAfter,
+  onIndent,
   dragHandleRef,
   dragListeners,
   contentRefCallback,
@@ -71,8 +75,6 @@ export default function Block({
 
     const target = e.currentTarget;
     const text = target.textContent || "";
-    const selection = window.getSelection();
-
     // Enter key - create new block
     if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
@@ -100,10 +102,11 @@ export default function Block({
       return;
     }
 
-    // Tab - indent (placeholder)
+    // Tab / Shift+Tab - indent or outdent the current block
     if (e.key === "Tab") {
       e.preventDefault();
-      // TODO: Implement indentation
+      onIndent?.(e.shiftKey ? "out" : "in");
+      return;
     }
 
     // Markdown shortcuts detection (on space after typing)
@@ -155,7 +158,7 @@ export default function Block({
         return;
       }
     }
-  }, [isComposing, saveToParent, onChange, index, onDelete, onAddBlockAfter]);
+  }, [isComposing, saveToParent, onChange, index, onDelete, onAddBlockAfter, onIndent]);
 
   // Handle input - update server debounced, but DON'T update React state
   const handleInput = useCallback((e: React.FormEvent<HTMLDivElement>) => {
@@ -305,9 +308,9 @@ export default function Block({
 
   return (
     <div className={cn(
-      "group relative flex items-start gap-2 py-1 transition-colors",
+      "group relative flex items-start gap-2 rounded-md py-1 transition-all duration-150",
       isSelected && "bg-blue-50 dark:bg-blue-900/20"
-    )}>
+    )} style={{ marginLeft: depth > 0 ? `${Math.min(depth, 6) * 24}px` : undefined }} data-depth={depth}>
       {/* Drag handle & Menu */}
       <div className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-1">
         <DropdownMenu onOpenChange={setIsSelected}>
