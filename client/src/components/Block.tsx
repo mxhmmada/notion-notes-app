@@ -1,6 +1,17 @@
 import { useRef, useState, useCallback, useEffect } from "react";
-import { GripVertical, Trash2 } from "lucide-react";
+import { GripVertical, Trash2, Type, Heading1, Heading2, Heading3, List, ListOrdered, CheckSquare, Quote, Code } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+} from "@/components/ui/dropdown-menu";
 
 interface BlockProps {
   block: any;
@@ -12,6 +23,7 @@ interface BlockProps {
   onAddBlockAfter: () => void;
   dragHandleRef?: (element: HTMLElement | null) => void;
   dragListeners?: any;
+  contentRefCallback?: (element: HTMLDivElement | null) => void;
 }
 
 export default function Block({
@@ -24,14 +36,13 @@ export default function Block({
   onAddBlockAfter,
   dragHandleRef,
   dragListeners,
+  contentRefCallback,
 }: BlockProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [isComposing, setIsComposing] = useState(false);
   const [isSelected, setIsSelected] = useState(false);
-  const [showBlockMenu, setShowBlockMenu] = useState(false);
   const saveTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const blockIdRef = useRef(block.id);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   // Track if this is a new block (different ID)
   useEffect(() => {
@@ -82,15 +93,8 @@ export default function Block({
       return;
     }
 
-    // Delete selected block with Delete or Backspace
-    if ((e.key === "Delete" || (e.key === "Backspace" && text === "")) && isSelected) {
-      e.preventDefault();
-      onDelete();
-      return;
-    }
-
     // Backspace on empty block - merge with previous
-    if (e.key === "Backspace" && text === "" && index > 0 && !isSelected) {
+    if (e.key === "Backspace" && text === "" && index > 0) {
       e.preventDefault();
       onDelete();
       return;
@@ -174,10 +178,13 @@ export default function Block({
   };
 
   const renderBlockContent = () => {
-    const baseClasses = "block-content w-full outline-none";
+    const baseClasses = "block-content w-full outline-none cursor-text";
 
     const commonProps = {
-      ref: contentRef,
+      ref: (el: HTMLDivElement | null) => {
+        (contentRef as any).current = el;
+        if (contentRefCallback) contentRefCallback(el);
+      },
       contentEditable: true,
       suppressContentEditableWarning: true,
       onKeyDown: handleKeyDown,
@@ -296,114 +303,85 @@ export default function Block({
     }
   };
 
-  const handleDragHandleClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsSelected(!isSelected);
-    setShowBlockMenu(!showBlockMenu);
-  };
-
   return (
-    <div className={`group relative flex items-start gap-2 py-1 rounded px-2 transition-colors ${
-      isSelected ? 'bg-accent/10 border border-accent/30' : ''
-    }`}>
-      {/* Drag handle with context menu trigger */}
-      <div 
-        ref={dragHandleRef}
-        {...dragListeners}
-        onClick={handleDragHandleClick}
-        className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-1 block-drag-handle block-menu-trigger relative"
-      >
-        <GripVertical className="w-4 h-4 text-muted-foreground" />
-        
-        {/* Context menu */}
-        {showBlockMenu && (
-          <div 
-            ref={menuRef}
-            className="absolute left-0 top-full mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 min-w-max"
-          >
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'heading1' });
-                setShowBlockMenu(false);
+    <div className={cn(
+      "group relative flex items-start gap-2 py-1 transition-colors",
+      isSelected && "bg-blue-50 dark:bg-blue-900/20"
+    )}>
+      {/* Drag handle & Menu */}
+      <div className="opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 pt-1">
+        <DropdownMenu onOpenChange={setIsSelected}>
+          <DropdownMenuTrigger asChild>
+            <div 
+              ref={dragHandleRef}
+              {...dragListeners}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (isSelected && (e.key === "Delete" || e.key === "Backspace")) {
+                  e.preventDefault();
+                  onDelete();
+                }
               }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground rounded-t-lg"
+              className={cn(
+                "cursor-pointer hover:bg-accent rounded p-0.5 outline-none focus:bg-accent",
+                isSelected && "bg-accent"
+              )}
             >
-              Heading 1
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'heading2' });
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              Heading 2
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'paragraph' });
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              Paragraph
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'bulletList' });
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              Bullet List
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'todo' });
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              To-do
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'quote' });
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              Quote
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onChange({ type: 'code' });
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
-            >
-              Code
-            </button>
-            <hr className="my-1 border-border" />
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-                setShowBlockMenu(false);
-              }}
-              className="block w-full text-left px-3 py-2 text-sm hover:bg-destructive hover:text-destructive-foreground rounded-b-lg text-destructive"
-            >
+              <GripVertical className="w-4 h-4 text-muted-foreground cursor-grab active:cursor-grabbing" />
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuItem onClick={onDelete} variant="destructive">
+              <Trash2 className="w-4 h-4 mr-2" />
               Delete
-            </button>
-          </div>
-        )}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Type className="w-4 h-4 mr-2" />
+                Turn into
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem onClick={() => onChange({ type: "paragraph" })}>
+                  <Type className="w-4 h-4 mr-2" />
+                  Text
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "heading1" })}>
+                  <Heading1 className="w-4 h-4 mr-2" />
+                  Heading 1
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "heading2" })}>
+                  <Heading2 className="w-4 h-4 mr-2" />
+                  Heading 2
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "heading3" })}>
+                  <Heading3 className="w-4 h-4 mr-2" />
+                  Heading 3
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "bulletList" })}>
+                  <List className="w-4 h-4 mr-2" />
+                  Bullet list
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "numberedList" })}>
+                  <ListOrdered className="w-4 h-4 mr-2" />
+                  Numbered list
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "todo" })}>
+                  <CheckSquare className="w-4 h-4 mr-2" />
+                  To-do list
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "quote" })}>
+                  <Quote className="w-4 h-4 mr-2" />
+                  Quote
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onChange({ type: "code" })}>
+                  <Code className="w-4 h-4 mr-2" />
+                  Code
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Block content */}
